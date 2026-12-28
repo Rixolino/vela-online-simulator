@@ -36,7 +36,7 @@ pre{height:220px;white-space:pre-wrap}
 <section>
  <div class="row"><select id="dev" aria-label="Modello"></select><button id="back">Indietro</button><button id="insp">Ispeziona</button></div>
  <div id="case"><div id="scr"></div></div>
- <div class="row"><label>Batteria <input id="bat" type="number" value="80" min="0" max="100" style="width:80px"></label></div>
+ <div class="row"><label>Password rete <input id="key" type="password" style="width:140px"></label> <label>Batteria <input id="bat" type="number" value="80" min="0" max="100" style="width:80px"></label></div>
 </section>
 <section>
  <div class="row"><input id="file" type="file" accept=".rpk,.zip,.ux" aria-label="Apri file"></div>
@@ -317,7 +317,7 @@ async function netFetch(o){
   log('[rete] '+method+' '+url);
   let code,hdr,buf;
   if(useProxy){
-   const r=await fetch('/proxy',{method:'POST',headers:{'x-vela':'1'},body:JSON.stringify({url,method,headers,body})});
+   const r=await fetch('/proxy',{method:'POST',headers:{'x-vela':$('key').value},body:JSON.stringify({url,method,headers,body})});
    if(!r.ok)throw Error(await r.text());
    const j=await r.json();code=j.code;hdr=j.headers;buf=Uint8Array.from(atob(j.body),c=>c.charCodeAt(0)).buffer;
   }else{
