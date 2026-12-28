@@ -1,8 +1,9 @@
 const dns = require('dns').promises;
-const crypto = require('crypto');
+
+// Siti che il proxy può contattare. Aggiungi qui altri domini se servono.
+const ALLOWED = ['betacloud-transporter.is-cool.dev'];
 
 const PRIVATE = /^(0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::|f[cd]|fe80)/i;
-const hash = (s) => crypto.createHash('sha256').update(String(s)).digest();
 
 async function check(url) {
   const u = new URL(url);
@@ -13,13 +14,11 @@ async function check(url) {
 }
 
 module.exports = async (req, res) => {
-  const key = process.env.VELA_KEY;
-  if (!key) return res.status(500).send('Imposta la variabile VELA_KEY su Vercel');
-  if (req.method !== 'POST' || !crypto.timingSafeEqual(hash(req.headers['x-vela']), hash(key)))
-    return res.status(403).send('password errata');
+  if (req.method !== 'POST') return res.status(403).send('vietato');
   try {
     const q = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const u = await check(q.url);
+    if (!ALLOWED.includes(u.hostname)) return res.status(403).send('dominio non in elenco: ' + u.hostname);
     const r = await fetch(u, {
       method: q.method, headers: q.headers, body: q.body,
       redirect: 'manual', signal: AbortSignal.timeout(9000),
