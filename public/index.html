@@ -21,7 +21,18 @@ button.p{background:var(--acc);border-color:var(--acc);color:var(--pan)}
 textarea,pre{width:100%;font:12px/1.5 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;margin:0;overflow:auto}
 textarea{height:420px;white-space:pre}
 pre{height:220px;white-space:pre-wrap}
-#case{margin:12px auto;background:#05080a;border:8px solid #6b767e;overflow:hidden;position:relative}
+#stage{overflow:auto;padding:12px 0}
+#watch{width:max-content;margin:auto;display:flex;flex-direction:column;align-items:center;--st:#2f3b44}
+.strap{width:var(--sw);height:54px;background:var(--st);border-radius:14px 14px 0 0;margin-bottom:-14px}
+.strap:last-child{border-radius:0 0 14px 14px;margin:-14px 0 0}
+#body{position:relative;z-index:1}
+#case{background:#000;border:10px solid #596168;box-shadow:0 0 0 2px #2a3035,inset 0 0 0 1px #000;overflow:hidden;position:relative;isolation:isolate}
+.key{position:absolute;right:-9px;width:11px;height:38px;padding:0;background:#8b949b;z-index:-1}
+.k1{top:27%}.k2{top:56%}
+.rect .k2,.pill-shaped .key{display:none}
+#gal button{padding:2px;width:48px;height:48px}#gal img{width:100%;height:100%;object-fit:contain}
+#sym button{padding:2px 8px}
+body.drop{outline:3px dashed var(--acc);outline-offset:-8px}
 #scr{background:#000;color:#fff;transform-origin:0 0;overflow:auto;position:relative}
 #scr *{box-sizing:border-box}
 #scr v-div,#scr v-list,#scr v-list-item,#scr v-stack,#scr v-scroll{display:flex}
@@ -35,11 +46,14 @@ pre{height:220px;white-space:pre-wrap}
 <main>
 <section>
  <div class="row"><select id="dev" aria-label="Modello"></select><button id="back">Indietro</button><button id="insp">Ispeziona</button></div>
- <div id="case"><div id="scr"></div></div>
- <div class="row"><label>Password rete <input id="key" type="password" style="width:140px"></label> <label>Batteria <input id="bat" type="number" value="80" min="0" max="100" style="width:80px"></label></div>
+ <div id="stage"><div id="watch"><div class="strap"></div><div id="body"><div id="case"><div id="scr"></div></div><button class="key k1" data-key="back" aria-label="Tasto indietro"></button><button class="key k2" data-key="home" aria-label="Tasto home"></button></div><div class="strap"></div></div></div>
+ <div class="row"><label>Cinturino <input id="strap" type="color" value="#2f3b44"></label><label>Zoom <input id="zoom" type="range" min="0.6" max="1.3" step="0.1" value="1"></label></div>
+ <div class="row"><label>Batteria <input id="bat" type="number" value="80" min="0" max="100" style="width:80px"></label></div>
 </section>
 <section>
- <div class="row"><input id="file" type="file" accept=".rpk,.zip,.ux" aria-label="Apri file"></div>
+ <div class="row"><input id="file" type="file" multiple accept=".rpk,.zip,.ux,.png,.jpg,.jpeg,.gif,.webp,.svg,.bmp,image/*" aria-label="Apri file o immagini"><button id="zip">Scarica progetto</button></div>
+ <div class="row" id="gal" aria-label="Immagini caricate"></div>
+ <div class="row" id="sym" aria-label="Simboli"></div>
  <div class="row"><select id="files" aria-label="File"></select><button class="p" id="run">Esegui</button></div>
  <textarea id="code" spellcheck="false" aria-label="Codice"></textarea>
 </section>
@@ -53,8 +67,9 @@ pre{height:220px;white-space:pre-wrap}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const DEV=[["Xiaomi Watch S3 / S4",466,466,"50%"],["Xiaomi Watch S5",480,480,"50%"],["Xiaomi Watch S1 Pro",480,480,"50%"],["REDMI Watch 5",432,514,"90px"],["Xiaomi Band 9",192,490,"96px"],["Xiaomi Band Pro",336,480,"60px"]];
+const DEV=[["Xiaomi Watch S1 Pro",480,480,"circle"],["Xiaomi Watch H1",466,466,"circle"],["Xiaomi Watch S3",466,466,"circle"],["Xiaomi Watch S4",466,466,"circle"],["Xiaomi Watch S4 Sport",466,466,"circle"],["Xiaomi Watch S4 41mm",466,466,"circle"],["Xiaomi Watch S5",480,480,"circle"],["REDMI Watch 5",432,514,"rect"],["Xiaomi Band 8 Pro",336,480,"rect"],["Xiaomi Band 9",192,490,"pill-shaped"],["Xiaomi Band 9 Pro",336,480,"rect"],["Xiaomi Band 10",212,520,"pill-shaped"]];
 DEV.forEach((d,i)=>$('dev').add(new Option(`${d[0]} (${d[1]}×${d[2]})`,i)));
+$('dev').value=3;
 let F={"pages/index/index.ux":`<template>
   <div class="page">
     <text class="t">{{title}}</text>
@@ -97,7 +112,7 @@ const API={
  '@system.prompt':{showToast:o=>log('[toast]',o.message)},
  '@system.vibrator':{vibrate:()=>log('[vibrazione]')},
  '@system.battery':{getStatus:o=>o.success({level:$('bat').value/100,charging:false})},
- '@system.device':{getInfo:o=>{const d=DEV[$('dev').value];o.success({brand:'Xiaomi',model:d[0],screenWidth:d[1],screenHeight:d[2],screenShape:d[1]==d[2]?'circle':'rect'})}},
+ '@system.device':{getInfo:o=>{const d=DEV[$('dev').value];o.success({brand:'Xiaomi',model:d[0],screenWidth:d[1],screenHeight:d[2],screenShape:d[3]})}},
  '@system.fetch':{fetch:o=>{log('[fetch non disponibile]',o.url);o.fail&&o.fail('offline',-1)}}
 };
 window.req=n=>API[n]||(log('API non simulata: '+n),{});
@@ -166,31 +181,62 @@ function paint(){
  show()
 }
 function device(){
- const d=DEV[$('dev').value],z=Math.min(1,300/d[1],460/d[2]);
- Object.assign($('case').style,{width:d[1]*z+16+'px',height:d[2]*z+16+'px',borderRadius:d[3]});
- Object.assign($('scr').style,{width:d[1]+'px',height:d[2]+'px',transform:`scale(${z})`})
+ const d=DEV[$('dev').value],z=Math.min(1,300/d[1],420/d[2])*$('zoom').value,w=d[1]*z,h=d[2]*z,sh=d[3];
+ const rad=sh=='circle'?'50%':sh=='rect'?w*.22+'px':w/2+8+'px';
+ Object.assign($('case').style,{width:w+20+'px',height:h+20+'px',borderRadius:rad});
+ Object.assign($('scr').style,{width:d[1]+'px',height:d[2]+'px',transform:`scale(${z})`});
+ $('watch').className=sh;$('watch').style.setProperty('--sw',w*(sh=='pill-shaped'?.82:.66)+'px')
 }
 let assets={};
 function list(){$('files').replaceChildren(...Object.keys(F).map(k=>new Option(k)));$('files').value=cur;$('code').value=F[cur]??''}
 function run(){F[cur]=$('code').value;stack=[];vm=null;device();if(isRpk())return startRpk();const e=manifest().router?.entry;e?go(e):cur.endsWith('.ux')?render(cur):log('Scegli un file .ux')}
-$('file').onchange=async e=>{
- const f=e.target.files[0];if(!f)return;
- try{
-  if(f.name.endsWith('.ux')){cur=f.name;F={[cur]:await f.text()};assets={}}
-  else{
-   const z=await JSZip.loadAsync(f),n={},a={};
-   for(const x of Object.values(z.files)){if(x.dir)continue;
-    if(/\.(png|jpe?g|gif|webp)$/i.test(x.name))a[x.name]=`data:image/${x.name.split('.').pop()};base64,`+await x.async('base64');
-    else n[x.name]=await x.async('string')}
-   const root=Object.keys(n).find(k=>/(^|\/)manifest\.json$/.test(k)&&!k.includes('node_modules'));
-   const pre=root?root.slice(0,-13):'',cut=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k.startsWith(pre)&&!k.includes('node_modules')).map(([k,v])=>[k.slice(pre.length),v]));
-   F=cut(n);assets=cut(a);cur=F['manifest.json']?'manifest.json':Object.keys(F)[0];
-  }
-  list();
-  log(`${f.name}: ${Object.keys(F).length} file di testo, ${Object.keys(assets).length} immagini`);
-  run();
- }catch(err){log('Impossibile aprire il file: '+err.message)}
+const IMG=/\.(png|jpe?g|gif|webp|svg|bmp)$/i,mine={};
+const mime=n=>({jpg:'jpeg',svg:'svg+xml'}[n.split('.').pop().toLowerCase()]||n.split('.').pop().toLowerCase());
+const dataUrl=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ko(r.error);r.readAsDataURL(f)});
+async function openFile(f){
+ if(IMG.test(f.name)){
+  const k='common/'+f.name.replace(/[^\p{L}\p{N}._-]+/gu,'_');
+  assets[k]=mine[k]=(await dataUrl(f)).replace(/^data:[^;,]*/,'data:image/'+mime(f.name));
+  gallery();log('Immagine aggiunta: '+k+' (tocca la miniatura per inserirla)');return
+ }
+ if(f.name.endsWith('.ux')){cur=f.name;F={[cur]:await f.text()};assets={...mine}}
+ else{
+  const z=await JSZip.loadAsync(f),n={},a={};
+  for(const x of Object.values(z.files)){if(x.dir)continue;
+   if(IMG.test(x.name))a[x.name]=`data:image/${mime(x.name)};base64,`+await x.async('base64');
+   else n[x.name]=await x.async('string')}
+  const root=Object.keys(n).find(k=>/(^|\/)manifest\.json$/.test(k)&&!k.includes('node_modules'));
+  const pre=root?root.slice(0,-13):'',cut=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k.startsWith(pre)&&!k.includes('node_modules')).map(([k,v])=>[k.slice(pre.length),v]));
+  F=cut(n);assets={...cut(a),...mine};cur=F['manifest.json']?'manifest.json':Object.keys(F)[0];
+ }
+ list();gallery();
+ log(`${f.name}: ${Object.keys(F).length} file di testo, ${Object.keys(assets).length} immagini`);
+ run()
+}
+async function openAll(files){for(const f of files)try{await openFile(f)}catch(e){log('Impossibile aprire '+f.name+': '+e.message)}}
+$('file').onchange=e=>{openAll([...e.target.files]).then(()=>e.target.value='')};
+addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('drop')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop')});
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');openAll([...e.dataTransfer.files])});
+let field=$('code');[$('code'),$('cmd')].forEach(x=>x.onfocus=()=>field=x);
+const insert=t=>{field.setRangeText(t,field.selectionStart,field.selectionEnd,'end');field.focus()};
+function button(label,fn,content){const b=document.createElement('button');b.title=b.ariaLabel=label;b.append(content||label);b.onclick=fn;return b}
+function gallery(){$('gal').replaceChildren(...Object.entries(assets).map(([k,v])=>{const i=new Image();i.src=v;i.alt='';return button(k,()=>{
+ if(!cur.endsWith('.ux'))return log('Per inserire un’immagine apri un file .ux. Percorso: /'+k);
+ const c=$('code'),t=c.value,end=t.lastIndexOf('</template>'),root=t.lastIndexOf('</div>',end);
+ if(root<0)return log('Non trovo dove inserirla. Percorso: /'+k);
+ c.value=t.slice(0,root)+`  <image src="/${k}" style="width:120px;height:120px"></image>\n  `+t.slice(root);run()},i)}))}
+$('sym').replaceChildren(...[...'★☆♥✓✗←↑→↓▶⏸■●○▲▼☀☁☂⚡♪⚙⏰🔋🔔📍🔥👟😀'].map(c=>button(c,()=>insert(c))));
+$('zip').onclick=async()=>{
+ F[cur]=$('code').value;const z=new JSZip();
+ for(const k in F)z.file(k,F[k]);
+ for(const k in assets)z.file(k,assets[k].split(',')[1],{base64:true});
+ const a=document.createElement('a');a.href=URL.createObjectURL(await z.generateAsync({type:'blob'}));a.download='progetto-vela.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 };
+$('strap').oninput=e=>$('watch').style.setProperty('--st',e.target.value);
+$('zoom').oninput=device;
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{if(b.dataset.key=='back')return back();run()});
+$('code').onkeydown=e=>{if(e.key=='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}};
 $('files').onchange=()=>{F[cur]=$('code').value;cur=$('files').value;$('code').value=F[cur]};
 $('run').onclick=run;$('dev').onchange=run;$('back').onclick=back;
 $('clr').onclick=()=>{logs=[];show()};
@@ -261,7 +307,7 @@ function dom(n,into,path){
   if(k=='classList')el.className=flat(v).join(' ');
   else if(k=='style')el.style.cssText=Object.entries(toStyle(v)||{}).map(([a,b])=>css(a,b)).join(';');
   else if(k=='value'&&n.tag!='input')el.append(String(v??''));
-  else if(k=='src')el.src=assets[String(v).replace(/^\//,'')]||'';
+  else if(k=='src')setImg(el,v);
   else el.setAttribute(k,v)
  }
  flat(n.kids).forEach((c,i)=>dom(c,el,path+'.'+i));into.append(el)
@@ -303,8 +349,23 @@ API['@system.file']={
  list:o=>later(o,{fileList:Object.keys(disk).filter(k=>k.startsWith(un(o.uri)+'/')).map(info)}),
  mkdir:o=>later(o,o.uri),rmdir:o=>{for(const k in disk)if(k.startsWith(un(o.uri)+'/'))delete disk[k];later(o)}
 };
+/* immagini */
+function imgSrc(v){
+ v=String(v??'');if(!v)return'';
+ if(/^(https?:|data:|blob:)/i.test(v))return v;
+ if(v.startsWith('internal://')){
+  const f=disk[un(v)];if(f===undefined){log('[immagine] file non presente: '+v);return''}
+  if(typeof f=='string'&&f.startsWith('data:'))return f;
+  return URL.createObjectURL(new Blob([f]))
+ }
+ const k=v.replace(/^(\.{0,2}\/)+/,'');
+ if(!assets[k])log('[immagine] non trovata nel pacchetto: '+v);
+ return assets[k]||''
+}
+function setImg(el,v){el.onerror=()=>log('[immagine] non caricata: '+String(v).slice(0,200));const u=imgSrc(v);if(u)el.src=u}
 /* rete */
 const useProxy=/^https?:/.test(location.protocol)&&!/claude/.test(location.hostname);
+let netN=0;
 async function netFetch(o){
  try{
   let url=o.url,body=o.data;const method=(o.method||'GET').toUpperCase(),headers={...o.header};
@@ -317,7 +378,7 @@ async function netFetch(o){
   log('[rete] '+method+' '+url);
   let code,hdr,buf;
   if(useProxy){
-   const r=await fetch('/proxy',{method:'POST',headers:{'x-vela':$('key').value},body:JSON.stringify({url,method,headers,body})});
+   const r=await fetch('/proxy',{method:'POST',headers:{'x-vela':'1'},body:JSON.stringify({url,method,headers,body})});
    if(!r.ok)throw Error(await r.text());
    const j=await r.json();code=j.code;hdr=j.headers;buf=Uint8Array.from(atob(j.body),c=>c.charCodeAt(0)).buffer;
   }else{
@@ -325,6 +386,7 @@ async function netFetch(o){
   }
   let data=o.responseType=='arraybuffer'?buf:new TextDecoder().decode(buf);
   if(o.responseType=='json')data=JSON.parse(data);
+  if(o.responseType=='file'||(!o.responseType&&/^image\//i.test(hdr['content-type']||''))){data='internal://cache/net'+(++netN);disk[data]=buf}
   log('[rete] risposta '+code);
   const res={code,data,headers:hdr};later(o,res);return{data:res}
  }catch(e){log('[rete] errore: '+e.message+(useProxy?'':' (qui la rete è bloccata: usa server.js)'));bad(o,e.message,200)}
