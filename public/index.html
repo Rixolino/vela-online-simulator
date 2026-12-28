@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vela Watch Lab</title>
+<meta name="claude:search" content="Simulatore web di orologi e band Xiaomi per provare sorgenti Vela quick app (.ux) e ispezionare pacchetti .rpk. Si sceglie il modello, si modifica il codice e si guardano console, storage ed elementi.">
+<style>
+:root{--bg:#e8ecef;--pan:#fff;--ink:#17232b;--line:#c5ced4;--acc:#c94f00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10181d;--pan:#19242b;--ink:#e4edf2;--line:#34454f;--acc:#ff8a3d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10181d;--pan:#19242b;--ink:#e4edf2;--line:#34454f;--acc:#ff8a3d;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+main{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+section{background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+button,select,input{font:inherit;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button.p{background:var(--acc);border-color:var(--acc);color:var(--pan)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+textarea,pre{width:100%;font:12px/1.5 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;margin:0;overflow:auto}
+textarea{height:420px;white-space:pre}
+pre{height:220px;white-space:pre-wrap}
+#case{margin:12px auto;background:#05080a;border:8px solid #6b767e;overflow:hidden;position:relative}
+#scr{background:#000;color:#fff;transform-origin:0 0;overflow:auto;position:relative}
+#scr *{box-sizing:border-box}
+#scr v-div,#scr v-list,#scr v-list-item,#scr v-stack,#scr v-scroll{display:flex}
+#scr v-list{flex-direction:column;overflow:auto}
+#scr v-text{display:block}
+#scr .hl{outline:3px solid #0ff}
+</style>
+</head>
+<body>
+<h1>Vela Watch Lab</h1>
+<main>
+<section>
+ <div class="row"><select id="dev" aria-label="Modello"></select><button id="back">Indietro</button><button id="insp">Ispeziona</button></div>
+ <div id="case"><div id="scr"></div></div>
+ <div class="row"><label>Password rete <input id="key" type="password" style="width:140px"></label> <label>Batteria <input id="bat" type="number" value="80" min="0" max="100" style="width:80px"></label></div>
+</section>
+<section>
+ <div class="row"><input id="file" type="file" accept=".rpk,.zip,.ux" aria-label="Apri file"></div>
+ <div class="row"><select id="files" aria-label="File"></select><button class="p" id="run">Esegui</button></div>
+ <textarea id="code" spellcheck="false" aria-label="Codice"></textarea>
+</section>
+<section>
+ <div class="row"><button data-t="log">Console</button><button data-t="store">Storage</button><button data-t="data">Dati pagina</button><button id="clr">Svuota console</button></div>
+ <pre id="out"></pre>
+ <div class="row" style="margin-top:8px"><input id="cmd" placeholder="vm.count = 10 oppure phone({...})" style="flex:1" aria-label="Comando"></div>
+ <p>Esegue sorgenti <b>.ux</b> e, in via sperimentale, <b>.rpk</b> compilati. Apri soltanto file di cui ti fidi: il loro codice gira nel browser.</p>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const DEV=[["Xiaomi Watch S3 / S4",466,466,"50%"],["Xiaomi Watch S5",480,480,"50%"],["Xiaomi Watch S1 Pro",480,480,"50%"],["REDMI Watch 5",432,514,"90px"],["Xiaomi Band 9",192,490,"96px"],["Xiaomi Band Pro",336,480,"60px"]];
+DEV.forEach((d,i)=>$('dev').add(new Option(`${d[0]} (${d[1]}×${d[2]})`,i)));
+let F={"pages/index/index.ux":`<template>
+  <div class="page">
+    <text class="t">{{title}}</text>
+    <text class="n">{{count}}</text>
+    <div class="b" onclick="add(1)"><text>Tocca +1</text></div>
+  </div>
+</template>
+<script>
+import storage from '@system.storage'
+import vibrator from '@system.vibrator'
+export default {
+  private: { title: 'Contatore', count: 0 },
+  onInit() {
+    storage.get({ key: 'n', success: v => this.count = Number(v || 0) })
+  },
+  add(x) {
+    this.count += x
+    vibrator.vibrate()
+    storage.set({ key: 'n', value: String(this.count) })
+    console.log('count', this.count)
+  }
+}
+<\/script>
+<style>
+.page { flex-direction: column; width: 100%; height: 100%; justify-content: center; align-items: center; }
+.t { font-size: 32px; color: #aaaaaa; }
+.n { font-size: 96px; }
+.b { background-color: #c94f00; padding: 18px 36px; border-radius: 50px; font-size: 30px; }
+</style>`,"manifest.json":`{ "config": { "designWidth": 466 }, "router": { "entry": "pages/index" } }`};
+let cur="pages/index/index.ux",vm=null,tab='log',logs=[],store={},stack=[],insp=false,scale=1;
+try{store=JSON.parse(localStorage.vela||'{}')}catch(e){}
+const fmt=a=>typeof a=='string'?a:JSON.stringify(a);
+function log(...a){logs.push(a.map(fmt).join(' '));if(logs.length>200)logs.shift();show()}
+function show(){let t;try{t=tab=='log'?logs.join('\n'):JSON.stringify(tab=='store'?store:vm&&vm.$data,null,2)}catch(e){t=e.message}$('out').textContent=t||'Vuoto'}
+function save(){try{localStorage.vela=JSON.stringify(store)}catch(e){}show()}
+const manifest=()=>{try{return JSON.parse(F['manifest.json'])}catch(e){return{}}};
+const API={
+ '@system.storage':{get:o=>{o.success&&o.success(store[o.key]??o.default??'');o.complete&&o.complete()},set:o=>{store[o.key]=o.value;save();o.success&&o.success()},delete:o=>{delete store[o.key];save();o.success&&o.success()},clear:o=>{store={};save();o&&o.success&&o.success()}},
+ '@system.router':{push:o=>go(o.uri,o.params,true),replace:o=>go(o.uri,o.params),back:()=>back()},
+ '@system.prompt':{showToast:o=>log('[toast]',o.message)},
+ '@system.vibrator':{vibrate:()=>log('[vibrazione]')},
+ '@system.battery':{getStatus:o=>o.success({level:$('bat').value/100,charging:false})},
+ '@system.device':{getInfo:o=>{const d=DEV[$('dev').value];o.success({brand:'Xiaomi',model:d[0],screenWidth:d[1],screenHeight:d[2],screenShape:d[1]==d[2]?'circle':'rect'})}},
+ '@system.fetch':{fetch:o=>{log('[fetch non disponibile]',o.url);o.fail&&o.fail('offline',-1)}}
+};
+window.req=n=>API[n]||(log('API non simulata: '+n),{});
+function go(uri,params,push){
+ if(isRpk())return goRpk(uri,params,push);
+ let p=String(uri||'').replace(/^\//,'');
+ const k=[p+'.ux',p+'/index.ux',p].find(x=>F[x])||Object.keys(F).find(x=>x.startsWith(p+'/')&&x.endsWith('.ux'));
+ if(!k)return log('Pagina non trovata: '+uri);
+ if(push&&vm)stack.push(vm.$key);
+ render(k,params)
+}
+const isRpk=()=>!Object.keys(F).some(k=>k.endsWith('.ux'));
+function back(){const k=stack.pop();k?(isRpk()?renderRpk:render)(k):log('Nessuna pagina precedente')}
+function render(key,params){
+ if(vm&&vm.onDestroy)try{vm.onDestroy.call(vm.$p)}catch(e){log(e.message)}
+ const src=F[key],part=t=>(src.match(new RegExp(`<${t}[^>]*>([\\s\\S]*)</${t}>`))||[])[1]||'';
+ const js=part('script').replace(/import\s+(\w+)\s+from\s+['"]([^'"]+)['"];?/g,"const $1=req('$2');").replace(/export\s+default/,'window.__page=');
+ window.__page=null;
+ const s=document.createElement('script');s.textContent=`(function(){${js}\n})()`;document.body.append(s);s.remove();
+ const def=window.__page||{};
+ const data=JSON.parse(JSON.stringify({...(typeof def.data=='function'?def.data():def.data),...def.private,...def.public,...def.protected}));
+ Object.assign(data,params);
+ const me={...def,$key:key,$data:data};
+ let queued=false;
+ me.$p=new Proxy(me,{get:(o,k)=>k in data?data[k]:o[k],set:(o,k,v)=>{data[k]=v;if(!queued){queued=true;queueMicrotask(()=>{queued=false;if(vm===me)paint()})}return true},has:(o,k)=>k in data||k in o});
+ vm=me;
+ const d=DEV[$('dev').value],dw=Number(manifest().config?.designWidth)||d[1]/2;
+ scale=d[1]/dw;
+ const css=part('style').replace(/\/\*[\s\S]*?\*\//g,'').replace(/(-?[\d.]+)px/g,(m,n)=>n*scale+'px').replace(/([^{}]+)\{/g,(m,sel)=>sel.split(',').map(x=>'#scr '+x.trim().replace(/(^|\s)([a-z][\w-]*)/g,'$1v-$2'))+'{');
+ const t=document.createElement('template');
+ t.innerHTML=part('template').replace(/<([\w-]+)((?:"[^"]*"|'[^']*'|[^>"'])*?)\/>/g,'<$1$2></$1>').replace(/<(\/?)([a-z])/gi,'<$1v-$2');
+ me.$tpl=t.content;me.$css=css;
+ log('Apro '+key);
+ try{me.onInit&&me.onInit.call(me.$p);paint();me.onReady&&me.onReady.call(me.$p);me.onShow&&me.onShow.call(me.$p)}catch(e){log('Errore: '+e.message)}
+}
+function ev(expr,loc){try{return Function.prototype&&evaluate(expr,loc)}catch(e){log(`Errore in "${expr}": ${e.message}`);return''}}
+const cache={};
+function evaluate(expr,loc){
+ if(!cache[expr]){const s=document.createElement('script');s.textContent=`window.__fn=function(__s){with(__s){return (${expr})}}`;window.__fn=null;document.body.append(s);s.remove();if(!window.__fn)throw Error('sintassi non valida');cache[expr]=window.__fn}
+ const me=vm;
+ return cache[expr](new Proxy({},{set:(_,k,v)=>{me.$p[k]=v;return true},has:(_,k)=>k in loc||k in me.$p,get:(_,k)=>typeof k=='symbol'?undefined:k in loc?loc[k]:typeof me[k]=='function'&&!(k in me.$data)?me[k].bind(me.$p):me.$p[k]}))
+}
+const text=(s,l)=>s.replace(/\{\{([\s\S]+?)\}\}/g,(m,e)=>fmt(ev(e,l)??''));
+const bare=s=>s.replace(/^\s*\{\{|\}\}\s*$/g,'');
+function build(n,loc,into,skip){
+ if(n.nodeType==3){const v=text(n.textContent,loc);if(v.trim())into.append(v.trim());return}
+ if(n.nodeType!=1)return;
+ const f=n.getAttribute('for');
+ if(f&&!skip){const m=bare(f).match(/^\s*(?:\(\s*(\w+)\s*,\s*(\w+)\s*\)|(\w+))\s+in\s+(.+)$/);const list=ev(m?m[4]:bare(f),loc)||[];Array.from(list).forEach((v,i)=>build(n,{...loc,[m?.[1]||'$idx']:i,[m?.[2]||m?.[3]||'$item']:v},into,true));return}
+ const c=n.getAttribute('if')??n.getAttribute('show');
+ if(c!==null&&!ev(bare(c),loc))return;
+ let tag=n.localName;
+ const el=document.createElement(tag=='v-image'?'img':tag=='v-input'?'input':tag);
+ for(const a of n.attributes){
+  const e=a.name.match(/^(?:on|@)(\w+)$/);
+  if(e){el.addEventListener(e[1],x=>{if(insp)return;x.stopPropagation();const h=bare(a.value).trim();try{/^[\w$]+$/.test(h)?vm[h].call(vm.$p,x):ev(h,{...loc,$evt:x})}catch(err){log('Errore: '+err.message)}})}
+  else if(!['for','if','show'].includes(a.name)){let v=text(a.value,loc);if(a.name=='style')v=v.replace(/(-?[\d.]+)px/g,(m,n)=>n*scale+'px');if(a.name=='src'){v=v.replace(/^\//,'');v=assets[v]||v}el.setAttribute(a.name,v)}
+ }
+ n.childNodes.forEach(k=>build(k,loc,el));
+ into.append(el)
+}
+function paint(){
+ const s=document.createElement('style');s.textContent=vm.$css;
+ $('scr').replaceChildren(s);
+ vm.$tpl.childNodes.forEach(n=>build(n,{},$('scr')));
+ show()
+}
+function device(){
+ const d=DEV[$('dev').value],z=Math.min(1,300/d[1],460/d[2]);
+ Object.assign($('case').style,{width:d[1]*z+16+'px',height:d[2]*z+16+'px',borderRadius:d[3]});
+ Object.assign($('scr').style,{width:d[1]+'px',height:d[2]+'px',transform:`scale(${z})`})
+}
+let assets={};
+function list(){$('files').replaceChildren(...Object.keys(F).map(k=>new Option(k)));$('files').value=cur;$('code').value=F[cur]??''}
+function run(){F[cur]=$('code').value;stack=[];vm=null;device();if(isRpk())return startRpk();const e=manifest().router?.entry;e?go(e):cur.endsWith('.ux')?render(cur):log('Scegli un file .ux')}
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  if(f.name.endsWith('.ux')){cur=f.name;F={[cur]:await f.text()};assets={}}
+  else{
+   const z=await JSZip.loadAsync(f),n={},a={};
+   for(const x of Object.values(z.files)){if(x.dir)continue;
+    if(/\.(png|jpe?g|gif|webp)$/i.test(x.name))a[x.name]=`data:image/${x.name.split('.').pop()};base64,`+await x.async('base64');
+    else n[x.name]=await x.async('string')}
+   const root=Object.keys(n).find(k=>/(^|\/)manifest\.json$/.test(k)&&!k.includes('node_modules'));
+   const pre=root?root.slice(0,-13):'',cut=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k.startsWith(pre)&&!k.includes('node_modules')).map(([k,v])=>[k.slice(pre.length),v]));
+   F=cut(n);assets=cut(a);cur=F['manifest.json']?'manifest.json':Object.keys(F)[0];
+  }
+  list();
+  log(`${f.name}: ${Object.keys(F).length} file di testo, ${Object.keys(assets).length} immagini`);
+  run();
+ }catch(err){log('Impossibile aprire il file: '+err.message)}
+};
+$('files').onchange=()=>{F[cur]=$('code').value;cur=$('files').value;$('code').value=F[cur]};
+$('run').onclick=run;$('dev').onchange=run;$('back').onclick=back;
+$('clr').onclick=()=>{logs=[];show()};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;show()});
+$('insp').onclick=()=>{insp=!insp;$('insp').className=insp?'p':''};
+$('scr').addEventListener('click',e=>{if(!insp)return;$('scr').querySelector('.hl')?.classList.remove('hl');e.target.classList.add('hl');const r=e.target;log(`<${r.localName.replace('v-','')} class="${r.className.replace(' hl','').replace('hl','')}"> ${r.offsetWidth}×${r.offsetHeight} px`)},true);
+$('cmd').onkeydown=e=>{if(e.key!='Enter'||!vm)return;const c=e.target.value;tab='log';log('> '+c);log(ev(c.replace(/\bvm\./g,''),{})??'ok');if(/^\s*vm\.\w+\s*=/.test(c))paint()};
+/* runtime RPK compilati */
+const flat=a=>[a].flat(Infinity).filter(Boolean);
+window.aiot={
+ __ce__:(tag,x,kids)=>({tag,vm:x.__vm__,o:x.__opts__||{},kids}),
+ __cc__:(name,x,kids)=>({comp:name,vm:x.__vm__,o:x.__opts__||{},kids}),
+ __ci__:(x,fn)=>x.__opts__.shown()?fn():[],
+ __cf__:(x,fn)=>{const l=x.__opts__.exp()||[];return(typeof l=='number'?[...Array(l).keys()]:Array.from(l)).map((v,i)=>fn(i,v))}
+};
+window.$app_require$=n=>req(String(n).replace('@app-module/','@'));
+const toStyle=v=>typeof v!='string'?v:Object.fromEntries(v.split(';').map(x=>x.match(/^\s*([^:]+):(.*)$/)).filter(Boolean).map(m=>[m[1].trim().replace(/-([a-z])/g,(_,c)=>c.toUpperCase()),m[2].trim()]));
+const G={$translateStyle$:toStyle,setTimeout:setTimeout.bind(window),setInterval:(f,t)=>{const i=setInterval(f,t);timers.push(i);return i},clearTimeout:clearTimeout.bind(window),clearInterval:clearInterval.bind(window)};
+window.$translateStyle$=toStyle;
+function load(path){
+ window.__rpk=null;
+ const s=document.createElement('script');s.textContent=F[path].replace(/export\s+default\s+function/,'window.__rpk=function');document.body.append(s);s.remove();
+ if(!window.__rpk)throw Error('formato non riconosciuto: '+path);
+ const g=G;
+ const ex={};window.__rpk(g,g,g,ex,x=>eval(x));
+ const comps={};for(const k in ex)if(k!='entry'&&typeof ex[k]=='function'){const c={};ex[k](c);comps[k]=c.default}
+ const main={};typeof ex.entry=='function'&&ex.entry(main);return{def:main.default||{},comps}
+}
+let timers=[],app={},kids={};
+function instance(def,params,extra){
+ const data=JSON.parse(JSON.stringify((typeof def.data=='function'?def.data():def.data)||{}));
+ Object.assign(data,params);
+ const me={...def,$data:data,$app:{$def:app,$data:app.data},...extra};let q=false;
+ const redraw=()=>{if(!q){q=true;queueMicrotask(()=>{q=false;paintRpk()})}};
+ me.$p=new Proxy(me,{get:(o,k)=>k in data?data[k]:o[k],set:(o,k,v)=>{if(k in data||!(k in o))data[k]=v;else o[k]=v;redraw();return true}});
+ return me
+}
+const hook=(m,n)=>{try{m[n]&&m[n].call(m.$p)}catch(e){log('Errore '+n+': '+e.message)}};
+const val=v=>typeof v=='function'?v():v;
+const css=(k,v)=>k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+':'+String(v).replace(/(-?[\d.]+)px/g,(m,n)=>n*scale+'px');
+function renderRpk(key,params){
+ timers.forEach(clearInterval);timers=[];kids={};
+ const {def,comps}=load(key);const d=DEV[$('dev').value];scale=d[1]/(Number(manifest().config?.designWidth)||d[1]/2);
+ const me=instance(def,params,{$key:key,$comps:comps,$rpk:true});vm=me;
+ log('Apro '+key);hook(me,'onInit');paintRpk();hook(me,'onReady');hook(me,'onShow')
+}
+function sheet(list){return(Array.isArray(list)?list:[]).map(([sel,st])=>'#scr '+sel.map(([t,n])=>t==0?'.'+n:t==1?'#'+n:'v-'+n).join(' ')+'{'+Object.entries(st).map(([k,v])=>css(k,v)).join(';')+'}').join('\n')}
+function paintRpk(){
+ if(!vm?.$rpk)return;
+ const st=document.createElement('style');st.textContent=sheet(vm.style);
+ $('scr').replaceChildren(st);
+ try{for(const n of flat(vm.template.call(vm.$p,vm.$p)))dom(n,$('scr'),'r')}catch(e){log('Errore di disegno: '+e.message)}
+ show()
+}
+function dom(n,into,path){
+ if(n.comp){
+  const def=vm.$comps[n.comp];if(!def)return log('Componente mancante: '+n.comp);
+  const props={};for(const k in n.o)if(k!='events')props[k]=val(n.o[k]);
+  let c=kids[path];
+  if(!c){c=kids[path]=instance(def,props,{$emit:(e,detail)=>n.o.events?.[e]?.({detail})});hook(c,'onInit')}else Object.assign(c.$data,props);
+  if(def.style?.length){const s=document.createElement('style');s.textContent=sheet(def.style);into.append(s)}
+  flat(def.template.call(c.$p,c.$p)).forEach((k,i)=>dom(k,into,path+'.'+i));return
+ }
+ const el=document.createElement(n.tag=='input'?'input':n.tag=='image'?'img':'v-'+n.tag);
+ for(const k in n.o){
+  if(k=='events'){for(const e in n.o.events)el.addEventListener(e,x=>{if(insp)return;x.stopPropagation();try{n.o.events[e](x)}catch(err){log('Errore: '+err.message)}});continue}
+  const v=val(n.o[k]);
+  if(k=='classList')el.className=flat(v).join(' ');
+  else if(k=='style')el.style.cssText=Object.entries(toStyle(v)||{}).map(([a,b])=>css(a,b)).join(';');
+  else if(k=='value'&&n.tag!='input')el.append(String(v??''));
+  else if(k=='src')el.src=assets[String(v).replace(/^\//,'')]||'';
+  else el.setAttribute(k,v)
+ }
+ flat(n.kids).forEach((c,i)=>dom(c,el,path+'.'+i));into.append(el)
+}
+function startRpk(){
+ app={};try{if(F['app.js']){app=load('app.js').def;app.onCreate&&app.onCreate()}}catch(e){log('app.js: '+e.message)}
+ goRpk(manifest().router?.entry)
+}
+function goRpk(uri,params,push){
+ const p=String(uri||'').replace(/^\//,''),c=manifest().router?.pages?.[p]?.component||'index';
+ const k=[`${p}/${c}.js`,p+'.js'].find(x=>F[x]);
+ if(!k)return log('Pagina non trovata: '+uri);
+ if(push&&vm)stack.push(vm.$key);
+ try{renderRpk(k,params)}catch(e){log('Errore: '+e.message)}
+}
+/* API aggiuntive */
+const later=(o,v)=>setTimeout(()=>{try{o.success&&o.success(v);o.complete&&o.complete()}catch(e){log('Errore callback: '+e.message)}});
+const bad=(o,msg,code)=>setTimeout(()=>{o.fail&&o.fail(msg,code);o.complete&&o.complete()});
+const conn={
+ getReadyState:o=>later(o,{status:1}),
+ diagnosis:o=>later(o,{status:0}),
+ send:o=>{log('[al telefono]',o.data);later(o)},
+ set onopen(f){this._o=f;f&&setTimeout(()=>f({isReconnected:false}))},get onopen(){return this._o}
+};
+API['@system.interconnect']={instance:()=>conn};
+window.phone=data=>conn.onmessage?conn.onmessage({data}):log('L’app non sta ascoltando messaggi');
+API['@system.configuration']={getLocale:()=>({language:'it',countryOrRegion:'IT'})};
+const disk={},un=u=>String(u).replace(/\/+$/,'');
+const info=u=>({uri:u,length:disk[u].length,lastModifiedTime:Date.now(),type:'file'});
+const read=o=>un(o.uri)in disk?later(o,o.asBuf?{buffer:disk[un(o.uri)]}:{text:disk[un(o.uri)]}):bad(o,'file non trovato',301);
+const write=(o,v)=>{disk[un(o.uri)]=v;later(o,o.uri)};
+const copy=(o,mv)=>{const a=un(o.srcUri);if(!(a in disk))return bad(o,'file non trovato',301);disk[un(o.dstUri)]=disk[a];if(mv)delete disk[a];later(o,o.dstUri)};
+API['@system.file']={
+ readText:read,readArrayBuffer:o=>read({...o,asBuf:true}),
+ writeText:o=>write(o,o.append?(disk[un(o.uri)]||'')+o.text:o.text),writeArrayBuffer:o=>write(o,o.buffer),
+ delete:o=>{delete disk[un(o.uri)];later(o)},copy:o=>copy(o),move:o=>copy(o,true),
+ access:o=>Object.keys(disk).some(k=>k==un(o.uri)||k.startsWith(un(o.uri)+'/'))?later(o):bad(o,'non trovato',301),
+ get:o=>un(o.uri)in disk?later(o,info(un(o.uri))):bad(o,'non trovato',301),
+ list:o=>later(o,{fileList:Object.keys(disk).filter(k=>k.startsWith(un(o.uri)+'/')).map(info)}),
+ mkdir:o=>later(o,o.uri),rmdir:o=>{for(const k in disk)if(k.startsWith(un(o.uri)+'/'))delete disk[k];later(o)}
+};
+/* rete */
+const useProxy=/^https?:/.test(location.protocol)&&!/claude/.test(location.hostname);
+async function netFetch(o){
+ try{
+  let url=o.url,body=o.data;const method=(o.method||'GET').toUpperCase(),headers={...o.header};
+  if(body&&typeof body=='object'&&!(body instanceof ArrayBuffer)){
+   if(method=='GET'){const u=new URL(url);for(const k in body)u.searchParams.set(k,body[k]);url=u.href;body=undefined}
+   else if(/urlencoded/i.test(JSON.stringify(headers)))body=new URLSearchParams(body).toString();
+   else{body=JSON.stringify(body);if(!Object.keys(headers).some(k=>k.toLowerCase()=='content-type'))headers['Content-Type']='application/json'}
+  }
+  if(method=='GET'||method=='HEAD')body=undefined;
+  log('[rete] '+method+' '+url);
+  let code,hdr,buf;
+  if(useProxy){
+   const r=await fetch('/proxy',{method:'POST',headers:{'x-vela':$('key').value},body:JSON.stringify({url,method,headers,body})});
+   if(!r.ok)throw Error(await r.text());
+   const j=await r.json();code=j.code;hdr=j.headers;buf=Uint8Array.from(atob(j.body),c=>c.charCodeAt(0)).buffer;
+  }else{
+   const r=await fetch(url,{method,headers,body});code=r.status;hdr=Object.fromEntries(r.headers);buf=await r.arrayBuffer();
+  }
+  let data=o.responseType=='arraybuffer'?buf:new TextDecoder().decode(buf);
+  if(o.responseType=='json')data=JSON.parse(data);
+  log('[rete] risposta '+code);
+  const res={code,data,headers:hdr};later(o,res);return{data:res}
+ }catch(e){log('[rete] errore: '+e.message+(useProxy?'':' (qui la rete è bloccata: usa server.js)'));bad(o,e.message,200)}
+}
+API['@system.fetch']={fetch:netFetch};
+['log','info','warn','error','debug'].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{o(...a);try{log(...a)}catch(e){}}});
+list();run();
+</script>
+</body>
+</html>
