@@ -39,6 +39,35 @@ body.drop{outline:3px dashed var(--acc);outline-offset:-8px}
 #scr v-list{flex-direction:column;overflow:auto}
 #scr v-text{display:block}
 #scr .hl{outline:3px solid #0ff}
+#stage{perspective:1100px;touch-action:none;cursor:grab;min-height:520px;overflow:hidden!important;display:flex;align-items:center}
+#watch{transform-style:preserve-3d;transition:transform .5s}
+#watch.drag{transition:none}
+#body,.strap,.seg{transform-style:preserve-3d}
+.strap{background:none!important;height:60px!important;position:relative;transform:translateZ(-14px)}
+.seg{position:absolute;left:0;width:100%;height:21px;background:var(--st);box-shadow:inset 0 0 0 1px #0003}
+.strap .seg{bottom:0;transform-origin:50% 100%}.strap>.seg .seg{bottom:20px}
+.strap:last-child .seg{bottom:auto;top:0;transform-origin:50% 0}.strap:last-child>.seg .seg{top:20px}
+.three .strap .seg{transform:rotateX(22deg)}.three .strap:last-child .seg{transform:rotateX(-22deg)}
+.flat .seg .seg .seg .seg{display:none}
+.layer{position:absolute;inset:0;border-radius:inherit;background:#596168;border:1px solid #8b949b;pointer-events:none}
+.flat .layer,.flat .cover{display:none}
+.cover{position:absolute;inset:0;border-radius:inherit;background:#25292d;transform:translateZ(-27px) rotateY(180deg);backface-visibility:hidden}
+.cover::after{content:"";position:absolute;width:44%;aspect-ratio:1;left:28%;top:50%;translate:0 -50%;border-radius:50%;background:radial-gradient(circle,#2f8f5b 0 7%,#050708 9% 55%,#777 57% 60%,#111 62%)}
+#case{backface-visibility:hidden}
+.three .key{transform:translateZ(-13px);z-index:auto}
+.bezel{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);pointer-events:none;transform:translateZ(1px);overflow:visible}
+#case{border-color:var(--m2)}
+#case::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,#fff3 0,#fff1 24%,transparent 25% 70%,#ffffff0d)}
+.layer{background:linear-gradient(105deg,var(--m2),var(--m1) 30%,var(--m2) 55%,var(--m1) 80%,var(--m2));border-color:var(--m2)}
+.key{border:0;background:linear-gradient(var(--m2),var(--m1) 45%,var(--m2));box-shadow:0 0 0 1px #0006}
+.key.crown{width:17px;background:repeating-linear-gradient(0deg,#0007 0 1px,transparent 1px 4px),linear-gradient(var(--m2),var(--m1) 45%,var(--m2));border-radius:5px}
+.key.crown::after{content:"";position:absolute;right:0;top:3px;bottom:3px;width:4px;border-radius:2px;background:var(--acc2)}
+.stitch .seg{border-inline:2px dashed #fff5;background-clip:padding-box}
+.strap:last-child .seg .seg{background-image:radial-gradient(circle,#0009 0 3px,#fff3 4px,transparent 5px)}
+.buckle{position:absolute;left:-4px;right:-4px;bottom:0;height:13px;border:4px solid var(--m1);border-radius:5px}
+.buckle::after{content:"";position:absolute;left:calc(50% - 2px);top:-3px;width:4px;height:13px;background:var(--m1)}
+.flat .buckle{display:none}
+.cover::before{content:attr(data-name);position:absolute;top:14%;width:100%;text-align:center;font-size:10px;color:#aab}
 </style>
 </head>
 <body>
@@ -46,6 +75,7 @@ body.drop{outline:3px dashed var(--acc);outline-offset:-8px}
 <main>
 <section>
  <div class="row"><select id="dev" aria-label="Modello"></select><button id="back">Indietro</button><button id="insp">Ispeziona</button></div>
+ <div class="row"><button id="open3d" class="p">Vista 3D</button></div>
  <div id="stage"><div id="watch"><div class="strap"></div><div id="body"><div id="case"><div id="scr"></div></div><button class="key k1" data-key="back" aria-label="Tasto indietro"></button><button class="key k2" data-key="home" aria-label="Tasto home"></button></div><div class="strap"></div></div></div>
  <div class="row"><label>Cinturino <input id="strap" type="color" value="#2f3b44"></label><label>Zoom <input id="zoom" type="range" min="0.6" max="1.3" step="0.1" value="1"></label></div>
  <div class="row"><label>Batteria <input id="bat" type="number" value="80" min="0" max="100" style="width:80px"></label></div>
@@ -66,8 +96,8 @@ body.drop{outline:3px dashed var(--acc);outline-offset:-8px}
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-const DEV=[["Xiaomi Watch S1 Pro",480,480,"circle"],["Xiaomi Watch H1",466,466,"circle"],["Xiaomi Watch S3",466,466,"circle"],["Xiaomi Watch S4",466,466,"circle"],["Xiaomi Watch S4 Sport",466,466,"circle"],["Xiaomi Watch S4 41mm",466,466,"circle"],["Xiaomi Watch S5",480,480,"circle"],["REDMI Watch 5",432,514,"rect"],["Xiaomi Band 8 Pro",336,480,"rect"],["Xiaomi Band 9",192,490,"pill-shaped"],["Xiaomi Band 9 Pro",336,480,"rect"],["Xiaomi Band 10",212,520,"pill-shaped"]];
+const SCR=document.getElementById('scr'),$=id=>id=='scr'?SCR:document.getElementById(id);
+const DEV=[["Xiaomi Watch S1 Pro",480,480,"circle"],["Xiaomi Watch H1",466,466,"circle"],["Xiaomi Watch S3",466,466,"circle"],["Xiaomi Watch S4",466,466,"circle"],["Xiaomi Watch S4 Sport",466,466,"circle"],["Xiaomi Watch S4 41mm",466,466,"circle"],["Xiaomi Watch S5",480,480,"circle"],["REDMI Watch 5",432,514,"rect"],["Xiaomi Band 8 Pro",336,480,"rect"],["Xiaomi Band 9",192,490,"pill-shaped"],["Xiaomi Band 9 Pro",336,480,"rect"],["Xiaomi Band 10",212,520,"pill-shaped"],["Xiaomi Band 10 Pro",336,480,"rect"]];
 DEV.forEach((d,i)=>$('dev').add(new Option(`${d[0]} (${d[1]}×${d[2]})`,i)));
 $('dev').value=3;
 let F={"pages/index/index.ux":`<template>
@@ -168,7 +198,7 @@ function build(n,loc,into,skip){
  const el=document.createElement(tag=='v-image'?'img':tag=='v-input'?'input':tag);
  for(const a of n.attributes){
   const e=a.name.match(/^(?:on|@)(\w+)$/);
-  if(e){el.addEventListener(e[1],x=>{if(insp)return;x.stopPropagation();const h=bare(a.value).trim();try{/^[\w$]+$/.test(h)?vm[h].call(vm.$p,x):ev(h,{...loc,$evt:x})}catch(err){log('Errore: '+err.message)}})}
+  if(e){el.dataset.tap=1;el.addEventListener(e[1],x=>{if(insp)return;x.stopPropagation();const h=bare(a.value).trim();try{/^[\w$]+$/.test(h)?vm[h].call(vm.$p,x):ev(h,{...loc,$evt:x})}catch(err){log('Errore: '+err.message)}})}
   else if(!['for','if','show'].includes(a.name)){let v=text(a.value,loc);if(a.name=='style')v=v.replace(/(-?[\d.]+)px/g,(m,n)=>n*scale+'px');if(a.name=='src'){v=v.replace(/^\//,'');v=assets[v]||v}el.setAttribute(a.name,v)}
  }
  n.childNodes.forEach(k=>build(k,loc,el));
@@ -185,7 +215,8 @@ function device(){
  const rad=sh=='circle'?'50%':sh=='rect'?w*.22+'px':w/2+8+'px';
  Object.assign($('case').style,{width:w+20+'px',height:h+20+'px',borderRadius:rad});
  Object.assign($('scr').style,{width:d[1]+'px',height:d[2]+'px',transform:`scale(${z})`});
- $('watch').className=sh;$('watch').style.setProperty('--sw',w*(sh=='pill-shaped'?.82:.66)+'px')
+ $('body').style.borderRadius=rad;$('watch').classList.remove('circle','rect','pill-shaped');$('watch').classList.add(sh);$('watch').style.setProperty('--sw',w*(sh=='pill-shaped'?.82:.66)+'px');
+ queueMicrotask(()=>dress(w,h,sh))
 }
 let assets={};
 function list(){$('files').replaceChildren(...Object.keys(F).map(k=>new Option(k)));$('files').value=cur;$('code').value=F[cur]??''}
@@ -302,7 +333,7 @@ function dom(n,into,path){
  }
  const el=document.createElement(n.tag=='input'?'input':n.tag=='image'?'img':'v-'+n.tag);
  for(const k in n.o){
-  if(k=='events'){for(const e in n.o.events)el.addEventListener(e,x=>{if(insp)return;x.stopPropagation();try{n.o.events[e](x)}catch(err){log('Errore: '+err.message)}});continue}
+  if(k=='events'){for(const e in n.o.events)el.dataset.tap=1;el.addEventListener(e,x=>{if(insp)return;x.stopPropagation();try{n.o.events[e](x)}catch(err){log('Errore: '+err.message)}});continue}
   const v=val(n.o[k]);
   if(k=='classList')el.className=flat(v).join(' ');
   else if(k=='style')el.style.cssText=Object.entries(toStyle(v)||{}).map(([a,b])=>css(a,b)).join(';');
@@ -393,7 +424,353 @@ async function netFetch(o){
 }
 API['@system.fetch']={fetch:netFetch};
 ['log','info','warn','error','debug'].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{o(...a);try{log(...a)}catch(e){}}});
+/* aspetto per modello: [metallo chiaro, metallo scuro, cinturino, ghiera, tasti, accento, cuciture] */
+const LOOK=[
+ ['#f2f4f6','#7d858d','#6b4226','thin',['crown','flat'],'#c9ced3',1],
+ ['#8d8f93','#2c2e31','#1d1f22','marks',['crown','flat'],'#c9a86a',1],
+ ['#6f747a','#17181a','#4a3426','marks',['flat','flat'],'#d9d9d9',1],
+ ['#eef0f2','#777e86','#17181b','marks',['crown','flat'],'#e8572a',0],
+ ['#c9c4ba','#66625b','#e2631b','marks',['crown','flat'],'#e8572a',0],
+ ['#f3ddb4','#9a7c4e','#d9cbb4','thin',['crown','flat'],'#f3ddb4',0],
+ ['#eef1f4','#737b84','#1f3d63','facet',['crown','flat'],'#dfe3e8',1],
+ ['#d5d8dc','#70767d','#202226','thin',['crown'],'#c9ced3',0],
+ ['#c4c8cc','#5d636a','#2b2d31','thin',[],'',0],
+ ['#cfd2d6','#62676d','#1c1d20','thin',[],'',0],
+ ['#b9bec4','#4f555c','#222428','thin',[],'',0],
+ ['#e4e6e9','#777d84','#26282c','thin',[],'',0],
+ ['#c4c8cc','#565c63','#1c1d20','thin',[],'',0]];
+function ring(w,h,shape,type){
+ const W=w+38,H=h+38,cx=W/2,cy=H/2,R=W/2-8;
+ let o=`<svg xmlns="http://www.w3.org/2000/svg" class="bezel" viewBox="0 0 ${W} ${H}"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">${[1,2,1,2,1].map((c,i)=>`<stop offset="${i/4}" style="stop-color:var(--m${c})"/>`).join('')}</linearGradient></defs>`;
+ if(shape=='circle'){
+  o+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="url(#mg)" stroke-width="16"/>`;
+  if(type!='thin'){o+=`<circle cx="${cx}" cy="${cy}" r="${R-1}" fill="none" stroke="#111316" stroke-width="9"/>`;
+   for(let i=0;i<60;i++){const major=i%5==0;o+=`<path d="M${cx} ${cy-R-2}v${major?7:3}" stroke="#e9e9e9" stroke-width="${major?2:.7}" transform="rotate(${i*6} ${cx} ${cy})"/>`}}
+  if(type=='facet')for(let i=0;i<24;i++)o+=`<path d="M${cx} ${cy-R-8}v5" stroke="#fff" stroke-width="2.5" transform="rotate(${i*15+7.5} ${cx} ${cy})"/>`;
+ }else{
+  const rx=shape=='rect'?w*.22+10:W/2-1;
+  o+=`<rect x="4" y="4" width="${W-8}" height="${H-8}" rx="${rx}" fill="none" stroke="url(#mg)" stroke-width="7"/>`
+ }
+ return o+'</svg>'
+}
+let lastLook=-1;
+function dress(w,h,shape){
+ const i=+$('dev').value,[m1,m2,st,type,keys,acc,stitch]=LOOK[i],wt=$('watch');
+ wt.style.setProperty('--m1',m1);wt.style.setProperty('--m2',m2);wt.style.setProperty('--acc2',acc);wt.classList.toggle('stitch',!!stitch);
+ if(i!=lastLook){lastLook=i;$('strap').value=st;wt.style.setProperty('--st',st)}
+ $('body').querySelector('.bezel')?.remove();
+ $('case').insertAdjacentHTML('afterend',ring(w,h,shape,type));
+ document.querySelector('.cover').dataset.name=DEV[i][0];
+ document.querySelectorAll('.key').forEach((k,n)=>{
+  const t=keys[n];k.style.display=t?'block':'none';if(!t)return;
+  k.classList.toggle('crown',t=='crown');
+  const H=h+20,y=H*(keys.length==1?.3:n?.68:.32),R=H/2,inset=shape=='circle'?R-Math.sqrt(R*R-(R-y)**2):0,tall=t=='crown'?40:34;
+  Object.assign(k.style,{top:y-tall/2+'px',height:tall+'px',right:inset-(t=='crown'?17:11)+'px'})
+ })
+}
+/* vista 2D / 3D: lo schermo è quello vero, l'app resta toccabile */
+let rx=0,ry=0,spin=0,from=null;
+document.querySelectorAll('.strap').forEach(el=>{let p=el;for(let i=0;i<6;i++){const d=document.createElement('div');d.className='seg';p.append(d);p=d}});
+for(let z=26;z>=3;z-=2.5){const d=document.createElement('div');d.className='layer';d.style.transform=`translateZ(${-z}px)`;$('body').prepend(d)}
+$('body').prepend(Object.assign(document.createElement('div'),{className:'cover'}));
+document.querySelector('.strap:last-child .seg .seg .seg .seg')?.append(Object.assign(document.createElement('div'),{className:'buckle'}));
+function turn(){$('watch').style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`}
+function mode(flat){$('watch').classList.toggle('flat',flat);$('watch').classList.toggle('three',!flat)}
+function stopSpin(){cancelAnimationFrame(spin);spin=0;$('watch').classList.remove('drag');$('spin').className=''}
+mode(true);
 list();run();
+</script>
+<style>
+#atelier{position:fixed;inset:0;z-index:20;background:#0a0a0c;color:#eee8dc;overflow:hidden}
+#atelier[hidden]{display:none}
+#atelier>canvas{display:block}
+#atelier h2{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:20px;margin:0;font:400 28px/1 Didot,"Bodoni Moda",Georgia,serif;pointer-events:none}
+#atelier button,#atelier select{background:#151518;color:#eee8dc;border:1px solid #3a372f;border-radius:2px}
+#atelier button[aria-pressed=true]{border-color:#c9a86a;color:#c9a86a}
+#atTop,#atBar{position:absolute;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+#atTop{top:calc(54px + env(safe-area-inset-top,0px));left:20px;right:20px}
+#atBar{left:0;right:0;bottom:env(safe-area-inset-bottom,0px);padding:12px;justify-content:center}
+.spot{position:absolute;z-index:2;width:24px;height:24px;margin:-12px;padding:0!important;border-radius:50%!important;border-color:#c9a86a!important}
+#atNote{position:absolute;z-index:2;right:20px;bottom:130px;max-width:250px;font:italic 16px/1.5 Georgia,serif;text-align:right;pointer-events:none}
+#atImg{position:absolute;inset:120px 0 120px;margin:auto;max-width:90%;max-height:60%}
+.screen3d{overflow:hidden;background:#000;pointer-events:auto}
+.screen3d::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,#fff2,transparent 30%)}
+</style>
+<div id="atelier" hidden>
+ <h2 id="atName">Atelier</h2>
+ <img id="atImg" alt="Render 2D dell’orologio" hidden>
+ <div id="atTop">
+  <button data-mode="3d" aria-pressed="true">3D</button><button data-mode="2d">2D</button>
+  <button data-view="front" hidden>Fronte</button><button data-view="side" hidden>Corona</button><button data-view="back" hidden>Fondello</button>
+  <button id="atRot" aria-pressed="false">Autorotazione</button><button id="atClose">Chiudi</button>
+ </div>
+ <div id="atNote" aria-live="polite"></div>
+ <div id="atBar">
+  <select id="atDev" aria-label="Modello"></select>
+  <select id="atScreen" aria-label="Schermo"><option value="app">Schermo: la tua app</option><option value="dial">Schermo: quadrante</option></select>
+  <select id="atCase" aria-label="Cassa"><option value="">Cassa originale</option><option value="steel">Acciaio inox</option><option value="rose">Oro rosa 18k</option><option value="ti">Titanio nero</option></select>
+  <select id="atDial" aria-label="Quadrante"><option value="blue">Blu notte soleil</option><option value="black">Nero opaco</option><option value="silver">Bianco argenté</option></select>
+  <button id="atCat">10:10</button><button id="atNow">Ora attuale</button>
+ </div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+/* ====== I TUOI FILE ====== */
+const MODEL_URL = '';   // es. 'orologio.glb' (in public/). Sostituisce l'orologio generato; mesh "cassa..." segue il materiale, "quadrante..." il quadrante, "ore"/"minuti"/"secondi" le lancette
+const RENDER_2D = { front: '', side: '', back: '' };   // es. front:'render/fronte.png'. Vuoto = vista generata dal 3D
+const LOGO_URL = 'data:image/png;base64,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';   // il tuo logo (PNG trasparente) in public/: compare sul fondello, sopra il sensore
+/* ========================= */
+/* [pollici schermo, spessore mm (0 = non verificato), scheda] in ordine di DEV */
+const SPEC = [[1.47,0,''],[1.43,0,''],[1.43,12,'47 × 47 × 12 mm, 44 g, due tasti piatti, fino a 600 nit'],[1.43,12,'47,3 mm, spessore 12 mm, 44,5 g, corona e tasto, fino a 1500 nit'],[1.43,0,''],[1.32,9.5,'41,2 × 41,2 × 9,5 mm, 32 g, cassa in acciaio'],[1.48,10.99,'46 mm, spessore 10,99 mm, 46 g, acciaio 316L, fino a 2500 nit'],[2.07,0,''],[1.74,0,''],[1.62,0,''],[1.74,0,''],[1.725,0,'fino a 1500 nit, batteria 233 mAh'],[1.74,9.7,'spessore 9,7 mm, 21,6 g, GNSS integrato, fino a 2000 nit']];
+const q = s => document.querySelector(s), root = q('#atelier');
+let api = null, loading = false;
+q('#open3d').onclick = async () => {
+  root.hidden = false;
+  if (api) return api.open();
+  if (loading) return; loading = true;
+  try { api = await start(); api.open(); }
+  catch (e) { q('#atNote').textContent = 'Impossibile avviare il 3D: ' + e.message; q('#atClose').onclick = () => root.hidden = true; }
+  loading = false;
+};
+q('#atClose').onclick = () => root.hidden = true;
+
+async function start() {
+  const T = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+  const { CSS3DRenderer, CSS3DObject } = await import('three/addons/renderers/CSS3DRenderer.js');
+
+  /* --- renderer, studio, ombre --- */
+  const R = new T.WebGLRenderer({ antialias: true, alpha: true });
+  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  const css = new CSS3DRenderer();
+  Object.assign(css.domElement.style, { position: 'absolute', inset: 0, pointerEvents: 'none' });
+  root.prepend(R.domElement, css.domElement);
+  const scene = new T.Scene(), cssScene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 500), cssCam = cam.clone();   // il livello HTML usa unità ×100 per restare nitido
+  scene.environment = new T.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture;
+  const key = new T.DirectionalLight(0xfff2dd, 1.6); key.position.set(3, 7, 6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 8; scene.add(key);
+  const rim = new T.DirectionalLight(0x9db8ff, .9); rim.position.set(-6, 2, -4); scene.add(rim);
+  const floor = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: .5 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+  /* --- materiali --- */
+  const CASE = { steel: ['#d9dce0', .18], rose: ['#e0a081', .2], ti: ['#2b2c30', .38] };
+  const DIAL = { blue: ['#2b4a86', '#07112b', '#eef1f6'], black: ['#151515', '#101010', '#e8e4da'], silver: ['#f4f3ee', '#b9bab6', '#1c1c20'] };
+  const metal = new T.MeshStandardMaterial({ metalness: 1 });
+  const bezelMat = new T.MeshStandardMaterial({ metalness: .8, roughness: .18 });
+  const strapMat = new T.MeshStandardMaterial({ roughness: .75 });
+  const black = new T.MeshStandardMaterial({ color: 0x030304, roughness: .15 });
+  const white = new T.MeshStandardMaterial({ color: 0xe8e8e8, roughness: .4 });
+  const ink = new T.MeshStandardMaterial({ metalness: .7, roughness: .3 });
+  const accent = new T.MeshStandardMaterial({ metalness: .5, roughness: .35 });
+  const glassMat = new T.MeshPhysicalMaterial({ transparent: true, opacity: .1, roughness: 0, clearcoat: 1, depthWrite: false });
+  const dialMat = new T.MeshStandardMaterial({ roughness: .45, metalness: .25 });
+
+  /* --- geometria comune: rettangolo arrotondato (cerchio e capsula sono casi limite) --- */
+  function outline(w, h, r, path = new T.Shape()) {
+    const x = w / 2, y = h / 2; r = Math.min(r, x, y);
+    path.moveTo(x, -y + r); path.lineTo(x, y - r); path.absarc(x - r, y - r, r, 0, Math.PI / 2);
+    path.lineTo(-x + r, y); path.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI);
+    path.lineTo(-x, -y + r); path.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
+    path.lineTo(x - r, -y); path.absarc(x - r, -y + r, r, Math.PI * 1.5, Math.PI * 2);
+    return path;
+  }
+  const watch = new T.Group(); scene.add(watch);
+  const add = (geo, mat, x = 0, y = 0, z = 0, parent = watch) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  let dim, hands = [], screenObj = null, wrap = null, custom = null;
+
+  function paintDial() {
+    const c = document.createElement('canvas'); c.width = 768; c.height = Math.round(768 * dim.h / dim.w);
+    const x = c.getContext('2d'), [a, b, fg] = DIAL[q('#atDial').value], cx = 384, cy = c.height / 2, m = Math.min(cx, cy);
+    const g = x.createRadialGradient(cx, cy, 20, cx, cy, Math.max(cx, cy)); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    x.translate(cx, cy);
+    if (q('#atDial').value === 'blue') for (let i = 0; i < 360; i++) { x.rotate(Math.PI / 180); x.fillStyle = `rgba(255,255,255,${.02 + .05 * Math.abs(Math.sin(i / 29))})`; x.fillRect(0, 0, cy + cx, 3); }
+    x.fillStyle = fg;
+    for (let i = 0; i < 60; i++) { x.save(); x.rotate(i * Math.PI / 30); x.fillRect(i % 5 ? -1.5 : -6, -m * .93, i % 5 ? 3 : 12, m * (i % 5 ? .04 : .13)); x.restore(); }
+    x.textAlign = 'center'; x.font = `${m * .11}px Didot, Georgia, serif`; x.fillText('xiaomi', 0, -m * .42);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.repeat.set(1 / dim.w, 1 / dim.h); t.offset.set(.5, .5); t.anisotropy = 8;
+    dialMat.map?.dispose(); dialMat.map = t; dialMat.needsUpdate = true;
+  }
+
+  function materials() {
+    const [m1, , st, , , acc] = LOOK[+q('#atDev').value], sel = q('#atCase').value, [color, rough] = sel ? CASE[sel] : [m1, .22];
+    metal.color.set(color); metal.roughness = rough; strapMat.color.set(st); accent.color.set(acc || color);
+    const marks = LOOK[+q('#atDev').value][3] !== 'thin';
+    bezelMat.color.set(marks ? '#101114' : color); ink.color.set(sel === 'rose' ? '#f0b995' : '#e8eaee');
+  }
+
+  /* --- restituisce lo schermo al simulatore 2D --- */
+  function release() {
+    if (!wrap) return;
+    cssScene.remove(screenObj); screenObj = null;
+    $('case').append($('scr')); wrap.remove(); wrap = null; device();
+  }
+
+  /* --- costruzione dell'orologio Xiaomi scelto --- */
+  function build() {
+    release(); if (!custom) watch.clear();
+    const i = +q('#atDev').value, [name, pw, ph, shape] = DEV[i], [, , , type, keys] = LOOK[i];
+    const h = shape === 'circle' ? 2.36 : shape === 'rect' ? 2.5 : 3, w = h * pw / ph, r = shape === 'circle' ? w / 2 : shape === 'rect' ? w * .22 : w / 2;
+    const b = shape === 'circle' ? .26 : .14, W = w + b * 2, H = h + b * 2, Rc = r + b;
+    dim = { w, h, H, pw, ph, r, shape, Rw: Math.max(2.1, H / 2 + .8) };
+    q('#atName').textContent = name; materials(); paintDial(); hands = [];
+    floor.position.y = -dim.Rw - .5;
+    if (!custom) {
+      /* cassa, ghiera, schermo, vetro zaffiro */
+      add(new T.ExtrudeGeometry(outline(W - .2, H - .2, Rc - .1), { depth: .46, bevelThickness: .12, bevelSize: .1, bevelSegments: 6, curveSegments: 48 }), metal, 0, 0, -.35);
+      const ring = outline(W - .04, H - .04, Rc - .02); ring.holes.push(outline(w + .04, h + .04, r + .02, new T.Path()));
+      add(new T.ExtrudeGeometry(ring, { depth: .08, bevelThickness: .025, bevelSize: .02, bevelSegments: 3, curveSegments: 48 }), bezelMat, 0, 0, .24);
+      add(new T.ShapeGeometry(outline(w + .05, h + .05, r + .025), 48), black, 0, 0, .236);
+      add(new T.ShapeGeometry(outline(w, h, r), 48), dialMat, 0, 0, .24);
+      if (type !== 'thin' && shape === 'circle') for (let k = 0; k < (type === 'facet' ? 84 : 60); k++) {
+        if (type === 'marks' && k % 5 === 0) continue;   // lì vanno i numeri
+        const facet = k >= 60, a = facet ? (k - 60) / 24 * Math.PI * 2 : k / 60 * Math.PI * 2, rr = facet ? W / 2 - .03 : w / 2 + b * .45;
+        add(new T.BoxGeometry(facet ? .05 : k % 5 ? .008 : .022, k % 5 || facet ? .05 : .11, .012), facet ? metal : white, Math.sin(a) * rr, Math.cos(a) * rr, .35).rotation.z = -a;
+      }
+      const glass = add(new T.ShapeGeometry(outline(w + .03, h + .03, r), 48), glassMat, 0, 0, .46); glass.castShadow = false;
+      /* corona e tasti */
+      keys.forEach((t, n) => {
+        const y = keys.length === 1 ? H * .18 : n ? -H * .2 : H * .2;
+        const x = shape === 'circle' ? Math.sqrt((W / 2) ** 2 - y * y) : W / 2;
+        if (t === 'crown') {
+          add(new T.CylinderGeometry(.18, .18, .2, 40), metal, x + .11, y, 0).rotation.z = Math.PI / 2;
+          for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; add(new T.BoxGeometry(.18, .02, .025), metal, x + .11, y + Math.cos(a) * .182, Math.sin(a) * .182).rotation.x = a; }
+          add(new T.TorusGeometry(.11, .014, 10, 40), accent, x + .215, y, 0).rotation.y = Math.PI / 2;
+        } else add(new T.CapsuleGeometry(.075, .26, 6, 16), metal, x + .03, y, 0);
+      });
+      /* cinturino curvo con cuciture, fori e fibbia */
+      const sw = W * (shape === 'pill-shaped' ? .8 : .6), R0 = dim.Rw, t0 = Math.asin((H / 2 - .12) / R0), step = (2.35 - t0) / 16;
+      for (const s of [1, -1]) for (let k = 0; k < 16; k++) {
+        const t = t0 + (k + .5) * step, seg = new T.Group();
+        seg.position.set(0, s * R0 * Math.sin(t), R0 * (Math.cos(t) - Math.cos(t0)) - .08); seg.rotation.x = -s * t; watch.add(seg);
+        add(new T.BoxGeometry(sw, R0 * step * 1.08, .12), strapMat, 0, 0, 0, seg);
+        if (LOOK[i][6] && k % 2) for (const x of [-sw * .42, sw * .42]) add(new T.BoxGeometry(.014, .09, .012), white, x, 0, .065, seg);
+        if (s < 0 && k > 5 && k < 14 && !(k % 2)) add(new T.CircleGeometry(.045, 20), black, 0, 0, .062, seg);
+        if (s < 0 && k === 15) add(new T.TorusGeometry(sw * .52, .045, 10, 4), metal, 0, 0, .02, seg).scale.set(1.36, .3, 1);
+      }
+      /* fondello con sensore */
+      const br = Math.min(W, H) * .34;
+      if (LOGO_URL) new T.TextureLoader().load(LOGO_URL, t => {
+        t.colorSpace = T.SRGBColorSpace;
+        const ratio = t.image.width / t.image.height, lh = Math.min((H / 2 - br) * .45, W * .18 / ratio);
+        add(new T.PlaneGeometry(lh * ratio, lh), new T.MeshBasicMaterial({ map: t, transparent: true }), 0, br + (H / 2 - br) * .28, -.49).rotation.y = Math.PI;
+      }, undefined, () => {});
+      add(new T.CircleGeometry(br, 64), black, 0, 0, -.472).rotation.y = Math.PI;
+      add(new T.TorusGeometry(br, .03, 12, 64), metal, 0, 0, -.475);
+      for (const [x, y] of [[0, 0], [-.4, 0], [.4, 0], [0, .4], [0, -.4]]) add(new T.CircleGeometry(br * (x || y ? .09 : .2), 24), new T.MeshStandardMaterial({ color: x || y ? 0x2f8f5b : 0x20242a, roughness: .1, metalness: .4 }), x * br, y * br, -.48).rotation.y = Math.PI;
+      /* dettagli di design (approssimati): numeri sulla ghiera, anse, altoparlante, microfono, contatti, viti, passante */
+      if (type === 'marks' && shape === 'circle') for (let k = 0; k < 12; k++) {
+        const c = document.createElement('canvas'); c.width = c.height = 64;
+        const x = c.getContext('2d'); x.fillStyle = '#e9e9e9'; x.font = '600 36px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String((k || 12) * 5).padStart(2, '0'), 32, 34);
+        const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+        const an = k * Math.PI / 6, rr = w / 2 + b * .45;
+        add(new T.PlaneGeometry(.15, .15), new T.MeshBasicMaterial({ map: t, transparent: true }), Math.sin(an) * rr, Math.cos(an) * rr, .36).rotation.z = -(Math.cos(an) < -.1 ? an + Math.PI : an);
+      }
+      const side = y => shape === 'circle' ? Math.sqrt((W / 2) ** 2 - y * y) : W / 2;
+      for (let k = -2; k <= 2; k++) add(new T.SphereGeometry(.028, 12, 8), black, -side(k * .09) + .004, k * .09, -.08);
+      add(new T.SphereGeometry(.02, 12, 8), black, -side(.42) + .004, .42, -.08);
+      for (const x of [-.12, .12]) add(new T.CylinderGeometry(.04, .04, .03, 20), new T.MeshStandardMaterial({ color: 0xd4af62, metalness: 1, roughness: .3 }), x, -br * .68, -.485).rotation.x = Math.PI / 2;
+      if (shape === 'circle') {
+        for (const x of [-1, 1]) for (const y of [-1, 1]) {
+          add(new T.BoxGeometry(.18, .46, .24), metal, x * (sw / 2 + .11), y * (H / 2 - .06), -.17).rotation.x = -y * .35;
+          add(new T.CircleGeometry(.04, 16), metal, x * W * .29, y * W * .29, -.474).rotation.y = Math.PI;
+        }
+      }
+      const kt = t0 + 5 * step, loop = add(new T.BoxGeometry(sw + .1, .14, .22), strapMat, 0, -R0 * Math.sin(kt), R0 * (Math.cos(kt) - Math.cos(t0)) - .08);
+      loop.rotation.x = kt;
+    }
+    /* proporzioni reali: diagonale dello schermo e spessore */
+    const [inch, mm] = SPEC[i], k = custom ? 1 : inch * 1.65 / (shape === 'circle' ? w : Math.hypot(w, h)), kz = custom || !mm ? 1 : mm / 12;
+    watch.scale.set(k, k, k * kz); dim.k = k; dim.kz = k * kz;
+    /* lancette (solo schermo "quadrante") */
+    const app = q('#atScreen').value === 'app';
+    if (!custom) {
+      const m = Math.min(w, h) / 2;
+      hands = [[.55, .08, .27, ink], [.82, .05, .3, ink], [.88, .016, .33, accent]].map(([len, wd, z, mat]) => { const g = new T.Group(); g.visible = !app; watch.add(g); add(new T.BoxGeometry(wd, m * len * 1.15, .016), mat, 0, m * len * .425, z, g); return g; });
+      const pin = add(new T.SphereGeometry(.05, 20, 12), metal, 0, 0, .34); pin.visible = !app;
+    } else hands = ['ore', 'minuti', 'secondi'].map(n => custom.getObjectByName(n));
+    /* schermo vivo: l'app del simulatore, toccabile */
+    if (app && !custom) {
+      wrap = document.createElement('div'); wrap.className = 'screen3d';
+      Object.assign(wrap.style, { width: pw + 'px', height: ph + 'px', borderRadius: r / w * pw + 'px' });
+      $('scr').style.transform = 'none'; wrap.append($('scr'));
+      screenObj = new CSS3DObject(wrap); screenObj.scale.setScalar(100 * k * w / pw); screenObj.position.z = 40 * k * kz; cssScene.add(screenObj);
+      wrap.style.pointerEvents = 'auto';
+    }
+  }
+
+  /* --- modello .glb personalizzato --- */
+  if (MODEL_URL) try {
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    custom = (await new GLTFLoader().loadAsync(MODEL_URL)).scene;
+    const box = new T.Box3().setFromObject(custom), s = 4.5 / box.getSize(new T.Vector3()).y;
+    custom.scale.setScalar(s); custom.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-s);
+    custom.traverse(o => { if (!o.isMesh) return; o.castShadow = true; if (/^cassa/i.test(o.name)) o.material = metal; if (/^quadrante/i.test(o.name)) o.material = dialMat; });
+    watch.add(custom);
+  } catch (e) { custom = null; q('#atNote').textContent = 'Modello .glb non caricato: mostro quello generato.'; }
+
+  /* --- camera: 3D libera, 2D quasi ortografica (focale lunghissima) --- */
+  const ctl = new OrbitControls(cam, R.domElement);
+  Object.assign(ctl, { enableDamping: true, enablePan: false, minPolarAngle: .2, maxPolarAngle: Math.PI - .2, autoRotateSpeed: 1.4 });
+  const VIEWS = { '3d': [[.45, .2, 1], 30], front: [[0, 0, 1], 3], side: [[1, 0, 0], 3], back: [[0, 0, -1], 3] };
+  let mode = '3d', view = '3d', fly = null, spots = [];
+  function go(v) {
+    view = v; const [dir, fov] = VIEWS[v], half = dim.Rw * 1.45 * Math.max(1, .7 / cam.aspect);
+    fly = { t: 0, from: cam.position.clone().normalize(), fromH: cam.position.length() * Math.tan(cam.fov * Math.PI / 360), fromF: cam.fov, to: new T.Vector3(...dir).normalize(), toH: half, toF: fov };
+    ctl.enabled = false; ctl.minDistance = 0; ctl.maxDistance = Infinity;
+    spots.forEach(s => s.el.remove()); const [inch, mm, info] = SPEC[+q('#atDev').value];
+    q('#atNote').textContent = mode === '2d' ? 'Tocca un punto.' : `Schermo ${String(inch).replace('.', ',')}″, ${dim.pw}×${dim.ph} px. ${info || 'Altre specifiche non verificate.'}`;
+    /* dati tecnici indicativi: verifica quelli del modello */
+    const notes = {
+      front: [[[-dim.w * .3, dim.h * .3, .47], 'Vetro frontale. Il materiale varia da modello a modello: verifica la scheda ufficiale.'], [[0, -dim.h * .3, .47], `Display AMOLED, ${dim.pw}×${dim.ph} px.`]],
+      side: [[[dim.w / 2 + .5, 0, 0], 'Lato destro: corona e tasti, dove il modello li prevede.']],
+      back: [[[0, 0, -.5], 'Sensore ottico. Impermeabilità: verifica la scheda del modello.']]
+    }[v] || [];
+    const src = RENDER_2D[v], img = q('#atImg'); img.hidden = !src; if (src) img.src = src;
+    R.domElement.style.visibility = css.domElement.style.visibility = src ? 'hidden' : '';
+    spots = (src ? [] : notes).map(([p, text]) => { const el = document.createElement('button'); el.className = 'spot'; el.textContent = '+'; el.ariaLabel = text; el.onclick = () => q('#atNote').textContent = text; root.append(el); return { el, p: new T.Vector3(p[0] * dim.k, p[1] * dim.k, p[2] * dim.kz) }; });
+  }
+
+  /* --- interfaccia --- */
+  q('#atDev').replaceChildren(...DEV.map((d, i) => new Option(d[0], i)));
+  root.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    mode = b.dataset.mode; root.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    root.querySelectorAll('[data-view]').forEach(x => x.hidden = mode === '3d'); q('#atRot').hidden = mode === '2d';
+    go(mode === '2d' ? 'front' : '3d');
+  });
+  root.querySelectorAll('[data-view]').forEach(b => b.onclick = () => go(b.dataset.view));
+  q('#atRot').onclick = e => { ctl.autoRotate = !ctl.autoRotate; e.target.setAttribute('aria-pressed', ctl.autoRotate); };
+  q('#atDev').onchange = () => { $('dev').value = q('#atDev').value; release(); run(); build(); go(view); };
+  q('#atScreen').onchange = () => { build(); go(view); };
+  q('#atCase').onchange = materials;
+  q('#atDial').onchange = () => { q('#atScreen').value = 'dial'; build(); };
+  let fixed = false;
+  q('#atCat').onclick = () => { fixed = true; q('#atScreen').value = 'dial'; build(); };
+  q('#atNow').onclick = () => { fixed = false; q('#atScreen').value = 'dial'; build(); };
+  const resize = () => { if (root.hidden) return; R.setSize(innerWidth, innerHeight); css.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); go(view); };
+  addEventListener('resize', resize);
+  q('#atClose').onclick = () => { release(); root.hidden = true; R.setAnimationLoop(null); };
+
+  const v = new T.Vector3(), front = new T.Vector3();
+  function frame() {
+    const n = new Date(), s = fixed ? 35 : n.getSeconds() + n.getMilliseconds() / 1000, m = fixed ? 10 : n.getMinutes() + s / 60, hr = fixed ? 10 + m / 60 : n.getHours() % 12 + m / 60;
+    [hr / 12, m / 60, s / 60].forEach((f, i) => hands[i] && (hands[i].rotation.z = -f * Math.PI * 2));
+    if (fly) {
+      fly.t = Math.min(1, fly.t + .022); const k = fly.t * fly.t * (3 - 2 * fly.t);
+      cam.fov = T.MathUtils.lerp(fly.fromF, fly.toF, k);
+      const dist = T.MathUtils.lerp(fly.fromH, fly.toH, k) / Math.tan(cam.fov * Math.PI / 360);
+      cam.position.copy(fly.from).lerp(fly.to, k).normalize().multiplyScalar(dist); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+      if (fly.t === 1) { fly = null; if (mode === '3d') { ctl.enabled = true; ctl.minDistance = dist * .35; ctl.maxDistance = dist * 1.6; } }
+    } else if (mode === '3d') ctl.update();
+    floor.visible = mode === '3d';
+    /* lo schermo HTML si nasconde quando guardi di lato o da dietro */
+    if (screenObj) screenObj.visible = front.copy(cam.position).normalize().z > .2;
+    cssCam.fov = cam.fov; cssCam.aspect = cam.aspect; cssCam.far = 1e5; cssCam.position.copy(cam.position).multiplyScalar(100); cssCam.quaternion.copy(cam.quaternion); cssCam.updateProjectionMatrix();
+    R.render(scene, cam); css.render(cssScene, cssCam);
+    for (const sp of spots) { v.copy(sp.p).project(cam); sp.el.style.left = (v.x + 1) / 2 * innerWidth + 'px'; sp.el.style.top = (1 - v.y) / 2 * innerHeight + 'px'; }
+  }
+  return { open() { q('#atDev').value = $('dev').value; view = '3d'; mode = '3d'; build(); cam.position.set(6, 3, 14); resize(); q('[data-mode="3d"]').click(); R.setAnimationLoop(frame); } };
+}
 </script>
 </body>
 </html>
